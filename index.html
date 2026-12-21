@@ -214,3 +214,110 @@
       var stamp = date ? Date.parse(date) : NaN;
       return Number.isFinite(stamp) ? stamp : -Infinity;
     }
+
+    // Pick the newest matching Observation using effectiveDateTime or issued.
+    // The student should see the latest available result, not an older reading.
+    function newest(items) {
+      return items.slice().sort(function (a, b) { return resultTimestamp(b) - resultTimestamp(a); })[0] || null;
+    }
+
+    // Read valueQuantity.value and unit (or UCUM code when unit is absent).
+    // The student should see the measurement with its unit or 'Not recorded'.
+    function quantityText(quantity) {
+      if (!quantity || quantity.value == null || !Number.isFinite(Number(quantity.value))) return null;
+      var unit = quantity.unit || quantity.code || "";
+      return String(quantity.value) + (unit ? " " + unit : "");
+    }
+
+    // Read each Observation's effectiveDateTime or issued date.
+    // The student should see a result date when the server supplies one.
+    function formatResultDate(observation) {
+      if (!observation) return "";
+      var date = observation.effectiveDateTime || observation.issued;
+      var time = date ? Date.parse(date) : NaN;
+      return Number.isFinite(time) ? "Recorded " + new Date(time).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : "";
+    }
+
+    // Read a blood pressure panel's component codes and valueQuantity fields.
+    // The student should see systolic/diastolic together only when both exist.
+    function panelBloodPressure(panel) {
+      if (!panel || !Array.isArray(panel.component)) return null;
+      var systolic = panel.component.find(function (item) { return hasCode(item.code, "8480-6"); });
+      var diastolic = panel.component.find(function (item) { return hasCode(item.code, "8462-4"); });
+      return bloodPressureText(systolic && systolic.valueQuantity, diastolic && diastolic.valueQuantity);
+    }
+
+    // Read systolic and diastolic valueQuantity values and their units.
+    // The student should see a combined reading such as '120/80 mmHg'.
+    function bloodPressureText(systolic, diastolic) {
+      if (!systolic || !diastolic || systolic.value == null || diastolic.value == null) return null;
+      if (!Number.isFinite(Number(systolic.value)) || !Number.isFinite(Number(diastolic.value))) return null;
+      var sysUnit = systolic.unit || systolic.code || "";
+      var diaUnit = diastolic.unit || diastolic.code || "";
+      if (sysUnit && diaUnit && sysUnit !== diaUnit) return null;
+      var unit = sysUnit || diaUnit;
+      return String(systolic.value) + "/" + String(diastolic.value) + (unit ? " " + unit : "");
+    }
+
+    // Read the latest valid panel first, then separate systolic and diastolic
+    // Observations when no usable panel exists. The student should see one BP row.
+    function newestBloodPressure(observations) {
+      var panels = observations.filter(function (item) { return hasCode(item.code, "85354-9"); })
+        .sort(function (a, b) { return resultTimestamp(b) - resultTimestamp(a); });
+      for (var i = 0; i < panels.length; i++) {
+        var panelValue = panelBloodPressure(panels[i]);
+        if (panelValue) return { value: panelValue, observation: panels[i] };
+      }
+      var systolic = newest(observations.filter(function (item) { return hasCode(item.code, "8480-6") && quantityText(item.valueQuantity); }));
+      var diastolic = newest(observations.filter(function (item) { return hasCode(item.code, "8462-4") && quantityText(item.valueQuantity); }));
+      var value = bloodPressureText(systolic && systolic.valueQuantity, diastolic && diastolic.valueQuantity);
+      if (!value) return { value: null, observation: null };
+      return { value: value, observation: resultTimestamp(systolic) >= resultTimestamp(diastolic) ? systolic : diastolic };
+    }
+
+    // Fill a result row with a value and its observation date, when present.
+    // The student should always see a label and either a number or 'Not recorded'.
+    function setResult(id, value, observation) {
+      document.getElementById(id + "-value").textContent = value || "Not recorded";
+      document.getElementById(id + "-date").textContent = value ? formatResultDate(observation) : "";
+    }
+
+    // Read the newest Height, HDL, LDL and BP Observations for this patient.
+    // The student should see four rows and a no-data notice for an empty search.
+    function showObservations(observations) {
+      var status = document.getElementById("results-status");
+      status.hidden = true;
+      status.className = "message";
+      if (!observations.length) {
+        status.hidden = false;
+        status.textContent = "This sandbox patient has no matching observations.";
+      }
+      [ ["height", "8302-2"], ["hdl", "2085-9"], ["ldl", "13457-7"] ].forEach(function (item) {
+        var matching = observations.filter(function (observation) { return hasCode(observation.code, item[1]); });
+        var selected = newest(matching.filter(function (observation) { return quantityText(observation.valueQuantity); }));
+        setResult(item[0], selected && quantityText(selected.valueQuantity), selected);
+      });
+      var bp = newestBloodPressure(observations);
+      setResult("bp", bp.value, bp.observation);
+    }
+
+    // Show a plain-language sign-in or Patient read error instead of a blank page.
+    // The student should still have sign-in and health-check links available.
+    function showAuthError() {
+      document.getElementById("signed-out").hidden = false;
+      document.getElementById("auth-error").hidden = false;
+      document.getElementById("auth-error").textContent = "We couldn't open your patient record. Please sign in again or use the health check.";
+      setLoading(false);
+    }
+
+    if (cameBackFromAuth) setLoading(true);
+    FHIR.oauth2.ready().then(function (client) {
+      setLoading(true);
+      return loadRecord(client);
+    }).catch(function () {
+      if (cameBackFromAuth) showAuthError();
+      else setLoading(false);
+    });
+  </script>
+</body>
+</html>
