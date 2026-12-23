@@ -119,8 +119,6 @@ The browser generates a 32-byte key and uses jose to create compact JSON Web Enc
 
 When the recipient opens the viewer, the viewer can retrieve the hosted manifest and encrypted file, decrypt and display the FHIR document without querying the original FHIR server. The same file is available from the copyable link. This can reduce repeated manual data entry at intake because the patient can bring selected recorded information rather than manually recalling all of it. It remains an educational prototype: identity verification of the recipient, secure expiry/revocation, richer and validated IPS content, and automatic refresh are future improvements.
 
-For the recording, demonstrate creating the QR code, then opening the recipient view with synthetic data. If the public demo service is unavailable, resolve or document the issue before submission; a locally mocked QR is not evidence of a working live share.
-
 ## Reference documentation
 
 - SMART App Launch: https://hl7.org/fhir/smart-app-launch/app-launch.html
