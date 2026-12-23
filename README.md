@@ -94,7 +94,7 @@ launch/patient openid fhirUser patient/Patient.read patient/Condition.read patie
 - Each `patient/<ResourceType>.read`: requests read access to that resource type for the selected patient. These legacy SMART read scopes are kept for compatibility with the instructor's sandbox. No write, user-wide, system-wide or offline-access scope is requested.
 - The authorization server determines the actual granted scopes, which may be narrower than those requested. A denied scope or unsupported resource may prevent a particular search; the app reports unavailable information and retains the remaining records.
 
-**Walkthrough for the recording:** Show the real `authorize()` configuration (issuer, client ID, scope, redirect URI), explain the authorization redirect/consent, the return of an authorization code and the SDK's code-for-token exchange in `ready()`, then show `loadRecord()` and `searchPatient()`. Explain that code and token are different: the code is exchanged for the access token, and the token authorizes the clinical requests. Modern SMART uses PKCE for public clients; the SDK and sandbox handle the supported protocol details. Do not expose the actual code, access token, or browser storage in the submitted recording.
+
 
 ## Requirement 4: Accurate and understandable information
 
