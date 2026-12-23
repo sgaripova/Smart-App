@@ -29,7 +29,7 @@
     .card h2 { margin: 0 0 .9rem; color: var(--plum); font-size: 1.17rem; line-height: 1.35; letter-spacing: -.01em; }
     .card-heading { display: flex; align-items: center; gap: .55rem; }
     .card-heading .dot { width: .65rem; height: .65rem; flex: none; border-radius: 50%; background: #bca4c5; }
-    .identity { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1rem; margin: 1.1rem 0 0; }
+    .identity { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 1rem; margin: 1.1rem 0 0; }
     dt { font-size: .86rem; color: var(--muted); font-weight: 600; }
     dd { margin: .22rem 0 0; font-weight: 650; overflow-wrap: anywhere; font-size: 1.1rem; }
     .identity-name { font-size: 1.65rem; margin: .15rem 0; line-height: 1.25; font-weight: 720; overflow-wrap: anywhere; }
@@ -60,8 +60,8 @@
     .sign-in { display: inline-flex; align-items: center; text-decoration: none; min-height: 44px; font-weight: 650; background: var(--plum); color: white; border-radius: .6rem; padding: .75rem 1.1rem; }
     #global-notice { margin-bottom: 1rem; }
     footer { text-align: center; font-size: .84rem; color: var(--muted); margin-top: 1.3rem; }
-    @media (max-width: 850px) { .top-grid { grid-template-columns: 1fr 1fr; } .clinical-grid { grid-template-columns: 1fr; } .identity { grid-template-columns: 1fr; gap: .8rem; } }
-    @media (max-width: 560px) { .page { width: calc(100% - 1.25rem); padding-top: 1.1rem; } .top-grid { grid-template-columns: 1fr; } .card { padding: 1rem; } .identity { grid-template-columns: 1fr 1fr; } .identity > div:last-child { grid-column: 1 / -1; } .brand { font-size: 1.8rem; } }
+    @media (max-width: 850px) { .top-grid { grid-template-columns: 1fr 1fr; } .clinical-grid { grid-template-columns: 1fr; } .identity { grid-template-columns: repeat(2,minmax(0,1fr)); gap: .8rem; } }
+    @media (max-width: 560px) { .page { width: calc(100% - 1.25rem); padding-top: 1.1rem; } .top-grid { grid-template-columns: 1fr; } .card { padding: 1rem; } .identity { grid-template-columns: 1fr 1fr; } .brand { font-size: 1.8rem; } }
   </style>
 </head>
 <body>
@@ -91,6 +91,7 @@
             <div><dt>First name</dt><dd id="first-name">Not recorded</dd></div>
             <div><dt>Last name</dt><dd id="last-name">Not recorded</dd></div>
             <div><dt>Date of birth</dt><dd id="birth-date">Not recorded</dd></div>
+            <div><dt>Gender</dt><dd id="patient-gender">Not recorded</dd></div>
           </dl>
         </section>
         <section class="card" aria-labelledby="screening-heading">
@@ -241,6 +242,10 @@
       $("first-name").textContent = n.given || "Not recorded";
       $("last-name").textContent = n.family || "Not recorded";
       $("birth-date").textContent = patient.birthDate ? formatDate(patient.birthDate) : "Not recorded";
+      // Display Patient.gender (FHIR administrative gender) exactly as recorded.
+      // Show Not recorded when absent; do not infer gender from a name or condition.
+      var genderLabels = new Map([["male","Male"],["female","Female"],["other","Other"],["unknown","Unknown"]]);
+      $("patient-gender").textContent = genderLabels.get(patient.gender) || "Not recorded";
     }
 
     // Verify every returned resource is for the authorized SMART patient.
@@ -491,6 +496,8 @@
         if(name.given)n.given=[name.given]; if(name.family)n.family=name.family; patient.name=[n];
       }
       if(source.birthDate)patient.birthDate=source.birthDate;
+      // Preserve the recorded administrative gender in the shared summary.
+      if (["male","female","other","unknown"].includes(source.gender)) patient.gender=source.gender;
       var entries=[{fullUrl:patientRef,resource:patient}], resources=new Map();
       var definitions={conditions:["Conditions","11450-4"],medications:["Medications","10160-0"],results:["Recent tests/labs","30954-2"],screening:["Screening history",null]};
       var section=Object.keys(definitions).map(function(key){
@@ -580,4 +587,5 @@
   </script>
 </body>
 </html>
+
 
