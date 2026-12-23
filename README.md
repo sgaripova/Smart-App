@@ -111,7 +111,7 @@ The dashboard limits displayed entries to eight conditions, eight medication rec
 - Sign-out clears the local session but cannot revoke a previously generated link. This version does not implement automatic synchronization, enforced expiry, passcode protection, revocation, audit logging, production security/privacy review or clinical validation. The shared content is a static snapshot, not a verified/signed clinical document or formally validated IPS.
 - Dependencies and the public demo host can fail or become unavailable. No actual patient data should be used even if a different SMART issuer is configured.
 
-## Requirement 6: Kill the Clipboard feature (applies)
+## Requirement 6: Kill the Clipboard feature 
 
 The **Create QR Code** button creates a patient-directed SMART Health Link. The app includes the patient's displayed demographics (name, birth date and recorded administrative gender when present) plus up to the displayed limits of selected clinical records. It prepares a FHIR R4 document Bundle (Composition, Patient and relevant resources), replaces source IDs with local UUID references, and adds section narratives identifying what was displayed and any data gaps.
 
