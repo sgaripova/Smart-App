@@ -16,10 +16,13 @@
     // Patient standalone against the SMART Health IT R4 sandbox.
     // The sandbox reads the "/sim/..." segment and shows a patient login
     // because the launch type is patient-standalone (the 3 below).
+    // The three comma-separated IDs in the second slot are synthetic female
+    // demo patients chosen in the SMART Launcher. This only configures the
+    // sandbox login choices; the app still reads the authorized patient.
     // A different iss on the query string wins, so the SMART Launcher can
     // still start this same page.
     var launchOptions = [
-      3, "", "", "AUTO",
+      3, "b85d7e00-3690-4e2a-87a0-f3d2dfc908b3,cc97102a-a0ce-4d18-acd3-9229b47c31c0,fa502084-b7b5-489d-be55-796f87193372", "", "AUTO",
       0, 0, 0,
       "", "", "", "", "", "", "",
       0, 1, ""
